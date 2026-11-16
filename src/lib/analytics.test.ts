@@ -11,6 +11,7 @@ describe('analytics', () => {
     const seen: string[] = []
     const recording: AnalyticsProvider = {
       identify() {},
+      reset() {},
       track(event) {
         seen.push(event)
       },

@@ -138,10 +138,7 @@ function GuestShareButton({
       onClick={(event) => {
         event.preventDefault()
         event.stopPropagation()
-        const button = event.currentTarget
-        const name = button.dataset.guestName ?? guestName
-        const number = button.dataset.guestPhone ?? phone
-        void shareGuestInvite(number, guestInviteText(coupleNames, name))
+        void shareGuestInvite(phone, guestInviteText(coupleNames, guestName))
       }}
       style={{ minHeight: SIZE.tap, padding: '0 12px', borderRadius: 12, border: `1px solid ${COLORS.border}`, background: '#fff', color: COLORS.ink, fontSize: TYPE.small, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
     >

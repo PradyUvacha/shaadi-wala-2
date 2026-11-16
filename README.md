@@ -224,7 +224,13 @@ The permissions matrix approved on 26 Oct 2026 is final.
 
 ## Analytics
 
-The app calls a small analytics interface. The installed provider is a no-op, so nothing is sent. PostHog code is parked in `src/lib/analytics/posthog.ts` and is not imported. Mixpanel can implement the same interface when that account is approved. These are the event names to keep for that provider:
+The app calls one wrapper (`src/lib/analytics.ts`). `track`, `identifyUser`, and `resetAnalytics` go to whichever provider is active. The choice is only an env change:
+
+- `VITE_ANALYTICS_PROVIDER` is `posthog` (the default) or `mixpanel`.
+- `VITE_POSTHOG_KEY` and optional `VITE_POSTHOG_HOST` turn PostHog on. An empty key sends nothing, which is the default.
+- `VITE_MIXPANEL_TOKEN` turns Mixpanel on, and only when the provider is `mixpanel`. No token stays a no-op. Do not commit a token, and do not set one in Vercel until Mixpanel is approved.
+
+PostHog lives in `src/lib/analytics/posthog.ts`. Mixpanel lives in `src/lib/analytics/mixpanel.ts`. Neither SDK loads until its key is set. These are the event names both providers receive:
 
 | Event | When |
 | --- | --- |
@@ -250,5 +256,5 @@ Do these on project `ujglzkfxgewqupkeqyek` before the new app build is useful:
 4. Auth → Google: enable the provider, paste the web client id and secret, and add `https://ujglzkfxgewqupkeqyek.supabase.co/auth/v1/callback` on the Google client.
 5. Auth → SMTP, or leave email confirmations off, before the first real sign-up.
 6. Local `.env`, Vercel, and the Android build shell: `VITE_SUPABASE_URL=https://ujglzkfxgewqupkeqyek.supabase.co` and either `VITE_SUPABASE_ANON_KEY` or `VITE_SUPABASE_PUBLISHABLE_KEY` set to the public publishable key. Never put the secret key in those places.
-7. Optional: `VITE_POSTHOG_KEY` and `VITE_POSTHOG_HOST` in the same three places. Leave them blank to send nothing.
+7. Optional analytics, in the same three places. Leave the keys blank to send nothing. `VITE_ANALYTICS_PROVIDER` is `posthog` by default. Set it to `mixpanel` and set `VITE_MIXPANEL_TOKEN` only when Mixpanel should receive events. Do not put a Mixpanel token in the repo or in Vercel until that is approved.
 8. Play upload key: `npm run keystore:upload`, then `npm run android:release`. Back up the keystore outside the repo.

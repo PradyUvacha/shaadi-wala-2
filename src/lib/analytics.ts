@@ -1,7 +1,10 @@
 /**
- * Product analytics. The live provider is a no-op until Mixpanel is approved.
- * PostHog remains in ./analytics/posthog.ts and is not used.
+ * Product analytics. Events, identify, and reset go to whichever provider
+ * selectAnalyticsProvider chose. The default is PostHog with no key, which
+ * stays a no-op. Mixpanel is used only when VITE_ANALYTICS_PROVIDER=mixpanel
+ * and VITE_MIXPANEL_TOKEN is set.
  */
+import { selectAnalyticsProvider } from './analytics/select.ts'
 import { noopAnalytics, type AnalyticsProps, type AnalyticsProvider } from './analytics/provider.ts'
 
 export const ANALYTICS_EVENTS = [
@@ -28,10 +31,22 @@ export function analyticsEnabled(): boolean {
   return provider !== noopAnalytics
 }
 
-export function initAnalytics(): void {}
+export function initAnalytics(): void {
+  setAnalyticsProvider(selectAnalyticsProvider({
+    provider: import.meta.env.VITE_ANALYTICS_PROVIDER,
+    posthogKey: import.meta.env.VITE_POSTHOG_KEY,
+    posthogHost: import.meta.env.VITE_POSTHOG_HOST,
+    mixpanelToken: import.meta.env.VITE_MIXPANEL_TOKEN,
+  }))
+}
 
 export function identifyUser(userId: string | null): void {
-  provider.identify(userId)
+  if (userId) provider.identify(userId)
+  else resetAnalytics()
+}
+
+export function resetAnalytics(): void {
+  provider.reset()
 }
 
 let appOpened = false

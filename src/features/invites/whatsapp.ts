@@ -1,15 +1,37 @@
+/** One Unicode code point per item, so a surrogate pair or ZWJ sequence is never split. */
+export function codePoints(value: string): string[] {
+  return Array.from(value)
+}
+
+/** Rebuild a string from whole code points. Whitespace at the ends is dropped as code points, not UTF-16 units. */
+export function shareText(value: string): string {
+  const points = codePoints(value)
+  let start = 0
+  let end = points.length
+  while (start < end && /^\s$/u.test(points[start] ?? '')) start += 1
+  while (end > start && /^\s$/u.test(points[end - 1] ?? '')) end -= 1
+  return points.slice(start, end).join('')
+}
+
+/** Encode the finished text once. Callers must not encode it again. */
+export function encodeShareText(text: string): string {
+  return encodeURIComponent(shareText(text))
+}
+
 export function whatsAppInviteText(coupleNames: string, code: string, link: string): string {
-  return `${coupleNames} invited you to Shaadi Wala. To join, open ${link} and enter the code ${code}.`
+  const couple = shareText(coupleNames) || 'The couple'
+  return codePoints(`${couple} invited you to Shaadi Wala. To join, open ${link} and enter the code ${code}.`).join('')
 }
 
 export function whatsAppShareUrl(text: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`
+  return `https://wa.me/?text=${encodeShareText(text)}`
 }
 
 export function guestInviteText(coupleNames: string, guestName: string): string {
-  const couple = coupleNames.trim() || 'The couple'
-  const guest = guestName.trim()
-  return guest ? `${couple} invited ${guest} to their wedding.` : `${couple} invited you to their wedding.`
+  const couple = shareText(coupleNames) || 'The couple'
+  const guest = shareText(guestName)
+  const sentence = guest ? `${couple} invited ${guest} to their wedding.` : `${couple} invited you to their wedding.`
+  return codePoints(sentence).join('')
 }
 
 /** Digits only. A 10-digit Indian mobile, with or without a trunk 0, becomes 91 plus those digits. */
@@ -29,7 +51,7 @@ export function normalizeGuestPhone(raw: string | null | undefined): string | nu
 }
 
 export function whatsAppGuestUrl(digits: string, text: string): string {
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+  return `https://wa.me/${digits}?text=${encodeShareText(text)}`
 }
 
 /** A real number opens WhatsApp with the text filled in. The person still has to press send. */

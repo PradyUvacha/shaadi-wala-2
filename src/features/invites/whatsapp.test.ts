@@ -21,6 +21,29 @@ describe('WhatsApp invite', () => {
     expect(whatsAppShareUrl(text)).toBe(`https://wa.me/?text=${encodeURIComponent(text)}`)
   })
 
+  it('keeps emoji, a ZWJ family, and Hindi intact in the wa.me text', () => {
+    const samples = ['🎉', '👨‍👩‍👧', 'बहुत', 'QA26 Hindi बहुत 🎉']
+    for (const sample of samples) {
+      const guest = guestInviteText('A & B', sample)
+      const guestUrl = whatsAppGuestUrl('919876543210', guest)
+      expect(guestUrl.split('text=')).toHaveLength(2)
+      expect(guestUrl).not.toMatch(/%EF%BF%BD/i)
+      expect(guestUrl).not.toContain('%25')
+      expect(new URL(guestUrl).searchParams.get('text')).toBe(guest)
+      expect([...guest]).toEqual([...'A & B invited ', ...sample, ...' to their wedding.'])
+
+      const member = whatsAppInviteText(`Priya ${sample}`, '123456', 'https://shaadi-wala.in/invite/123456')
+      const memberUrl = whatsAppShareUrl(member)
+      expect(memberUrl.split('text=')).toHaveLength(2)
+      expect(memberUrl).not.toMatch(/%EF%BF%BD/i)
+      expect(memberUrl).not.toContain('%25')
+      expect(new URL(memberUrl).searchParams.get('text')).toBe(member)
+      expect(member).toContain(sample)
+    }
+    const party = whatsAppGuestUrl('919876543210', guestInviteText('A', '🎉'))
+    expect(party.match(/%F0%9F%8E%89/gi)).toHaveLength(1)
+  })
+
   it('does not open WhatsApp when the share sheet is cancelled', async () => {
     const open = vi.fn()
     vi.stubGlobal('window', { open })

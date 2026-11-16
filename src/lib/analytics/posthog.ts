@@ -1,6 +1,6 @@
 /**
- * Parked PostHog provider. Nothing in the app imports this file.
- * Mixpanel will implement AnalyticsProvider when that account is approved.
+ * PostHog provider. Selected only when the provider is posthog and a key is set.
+ * An empty key stays on the no-op, which is the default.
  */
 import type { AnalyticsProps, AnalyticsProvider } from './provider.ts'
 
@@ -36,16 +36,25 @@ export function createPostHogProvider(key: string, host: string): AnalyticsProvi
     })
   }
 
+  const reset = () => {
+    identified = null
+    client?.reset()
+  }
+
   return {
     identify(userId) {
+      if (!userId) {
+        reset()
+        return
+      }
       identified = userId
       if (!client) {
         load()
         return
       }
-      if (userId) client.identify(userId)
-      else client.reset()
+      client.identify(userId)
     },
+    reset,
     track(event, props) {
       if (!client) {
         queue.push({ event, props })
