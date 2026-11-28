@@ -7,6 +7,7 @@ import {
   FEED_PING_EVENT,
   feedPingPayload,
   feedPingTopic,
+  listensForBudgetChanges,
   subscribeBudgetPings,
   subscribeFeedPings,
 } from './budgetFeedPing.ts'
@@ -21,6 +22,11 @@ describe('budget and feed pings', () => {
     expect(Object.keys(feed).sort()).toEqual(['table', 'wedding_id'])
     expect(budgetPingTopic('wedding-1')).toBe('wedding:wedding-1:budget')
     expect(feedPingTopic('wedding-1')).toBe('wedding:wedding-1:feed')
+    expect(listensForBudgetChanges('friend')).toBe(false)
+    expect(listensForBudgetChanges('bride')).toBe(true)
+    expect(listensForBudgetChanges('groom')).toBe(true)
+    expect(listensForBudgetChanges('family')).toBe(true)
+    expect(listensForBudgetChanges('planner')).toBe(true)
   })
 
   it('refetches from the ping and ignores any extra payload fields', () => {

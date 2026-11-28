@@ -1,3 +1,5 @@
+import type { MemberRole } from '../types.ts'
+import { canSeeBudget } from './access.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const BUDGET_PING_EVENT = 'budget_ping'
@@ -21,6 +23,11 @@ export function budgetPingPayload(table: BudgetPingTable, weddingId: string): { 
 /** The only fields a feed ping is allowed to carry. */
 export function feedPingPayload(weddingId: string): { table: 'wedding_feed'; wedding_id: string } {
   return { table: 'wedding_feed', wedding_id: weddingId }
+}
+
+/** Friends have no budget view, so they do not join wedding:<id>:budget. */
+export function listensForBudgetChanges(role: MemberRole | null | undefined): boolean {
+  return canSeeBudget(role)
 }
 
 /** Private broadcast. The payload has no budget or payment fields. The handler refetches through RLS. */

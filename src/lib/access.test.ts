@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { assignedSideBlocks, canDeleteGuestRow, canEditGuestRow, canEditTaskRow, guestIncluded, guestListFilters, guestSideChoices, membershipUserId, myTasks, roleLabel, signedInAssigneeId, unassignedSideGroups } from './access.ts'
+import { assignedSideBlocks, canAddPayment, canDeleteGuestRow, canEditBudget, canEditGuestRow, canEditTaskRow, guestIncluded, guestListFilters, guestSideChoices, membershipUserId, myTasks, roleLabel, signedInAssigneeId, unassignedSideGroups } from './access.ts'
+
+describe('recording a payment', () => {
+  const payerSides = ['bride', 'groom', 'other', ''] as const
+
+  it('follows the role and side matrix', () => {
+    for (const side of payerSides) {
+      expect(canAddPayment('bride', 'bride', side)).toBe(true)
+      expect(canAddPayment('groom', 'groom', side)).toBe(true)
+    }
+    expect(canAddPayment('family', 'bride', 'bride')).toBe(true)
+    expect(canAddPayment('family', 'groom', 'groom')).toBe(true)
+    expect(canAddPayment('family', 'bride', 'groom')).toBe(false)
+    expect(canAddPayment('family', 'groom', 'bride')).toBe(false)
+    expect(canAddPayment('family', 'bride', 'other')).toBe(false)
+    expect(canAddPayment('family', 'bride', '')).toBe(false)
+    expect(canAddPayment('family', null, 'bride')).toBe(false)
+    for (const role of ['planner', 'friend'] as const) {
+      for (const side of payerSides) {
+        expect(canAddPayment(role, null, side)).toBe(false)
+        expect(canAddPayment(role, 'bride', side)).toBe(false)
+      }
+      expect(canEditBudget(role)).toBe(false)
+    }
+    expect(canEditBudget('family')).toBe(false)
+    expect(canEditBudget('bride')).toBe(true)
+    expect(canEditBudget('groom')).toBe(true)
+  })
+})
 
 describe('role labels', () => {
   it('names the bride, groom, parent, friend, and planner', () => {

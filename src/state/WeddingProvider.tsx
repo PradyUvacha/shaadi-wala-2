@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FunctionPhase } from '../config/phases.ts'
 import { track } from '../lib/analytics.ts'
-import { canEditChecklist, canEditGuests, canEditTaskCost, canEditWedding, canInvite, canLeaveWedding, canManageTasks, canSeeBudget, isCouple } from '../lib/access.ts'
+import { canEditChecklist, canEditGuests, canEditTaskCost, canEditWedding, canAddPayment, canInvite, canLeaveWedding, canManageTasks, canSeeBudget, isCouple } from '../lib/access.ts'
 import {
   addFunction,
   addPayment,
@@ -25,7 +25,7 @@ import {
   withMilestone,
   withTask,
 } from '../lib/bundle.ts'
-import { subscribeBudgetPings } from '../lib/budgetFeedPing.ts'
+import { listensForBudgetChanges, subscribeBudgetPings } from '../lib/budgetFeedPing.ts'
 import { acceptsChecklistChange, applyChecklistChange, subscribeTaskPings, subscribeWeddingChecklist } from '../lib/checklist.ts'
 import { scheduleGuestRefresh, subscribeGuestPings } from '../lib/guestSync.ts'
 import { applyTaskCostChange, stripTaskCosts, subscribeTaskCosts } from '../lib/taskCosts.ts'
@@ -173,7 +173,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase || mode !== 'remote') return
     const weddingId = bundle?.wedding.id
-    if (!weddingId || !canSeeBudget(bundle?.membership.role)) return
+    if (!weddingId || !listensForBudgetChanges(bundle?.membership.role)) return
     let cancelled = false
     let ticket = 0
     const pullBudget = () => {
@@ -503,7 +503,14 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       commit(removeBudgetItem(current, id))
     },
     addPayment: async (budgetItemId: string, payment: PartPaymentDraft) => {
-      const current = requireEditor()
+      const current = requireBundle()
+      if (
+        modeRef.current === 'remote'
+        && !canAddPayment(current.membership.role, current.membership.side, payment.paidBySide)
+      ) {
+        if (current.membership.role === 'family') throw new Error('You can only record a payment for your own side.')
+        throw new Error('You have view-only access to this wedding.')
+      }
       if (modeRef.current === 'preview' || !apiRef.current) {
         commit(addPayment(current, budgetItemId, payment))
         return

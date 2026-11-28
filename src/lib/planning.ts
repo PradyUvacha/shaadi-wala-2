@@ -84,7 +84,7 @@ export function defaultPayerForSide(side: 'bride' | 'groom' | null | undefined):
   return 'both'
 }
 
-export const SPLIT_REQUIRED = 'Add at least one family split.'
+export const SPLIT_REQUIRED = 'Add at least one side split.'
 
 /** Bride, groom, and both always store their preset rows. Custom must name at least one side. */
 export function splitsForSave(draft: { paidBySide: Payer; splits: SplitDraft[] }): SplitDraft[] {
@@ -299,7 +299,7 @@ export function familySettlement(
 
 export function settlementSummary(settlement: FamilySettlement): string {
   if (settlement.brideShare === 0 && settlement.groomShare === 0) {
-    return 'Add INR items with a family split to see who covers what.'
+    return 'Add INR items with a side split to see who covers what.'
   }
   if (settlement.bridePaid === 0 && settlement.groomPaid === 0) {
     return "Shares are set. Record a payment to see who should settle with whom."

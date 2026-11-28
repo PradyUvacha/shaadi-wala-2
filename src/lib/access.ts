@@ -1,5 +1,5 @@
 import { PLANNER_CAN_EDIT_TASK_COSTS } from '../config/budgetRules.ts'
-import type { GuestSide, InviteRole, MemberRole, Side } from '../types.ts'
+import type { GuestSide, InviteRole, MemberRole, PaymentSide, Side } from '../types.ts'
 
 export function isCouple(role: MemberRole | null | undefined): boolean {
   return role === 'bride' || role === 'groom'
@@ -14,8 +14,30 @@ export function canSeeBudget(role: MemberRole | null | undefined): boolean {
   return role === 'bride' || role === 'groom' || role === 'family' || role === 'planner'
 }
 
+/** Couple edit categories. Parents, the planner, and friends do not. */
 export function canEditBudget(role: MemberRole | null | undefined): boolean {
   return isCouple(role)
+}
+
+/**
+ * Matches payments_insert_by_permission.
+ * Bride and groom may record any side. A parent may record only their own side.
+ * The planner and a friend may not record a payment.
+ */
+export function canAddPayment(
+  role: MemberRole | null | undefined,
+  viewerSide: Side | null,
+  paidBySide: PaymentSide | null | undefined,
+): boolean {
+  if (isCouple(role)) return true
+  if (role !== 'family') return false
+  return (viewerSide === 'bride' || viewerSide === 'groom') && paidBySide === viewerSide
+}
+
+/** The Record Payment button. A parent needs a side, because that is the only side they can log. */
+export function canLogPayment(role: MemberRole | null | undefined, viewerSide: Side | null = null): boolean {
+  if (isCouple(role)) return true
+  return canAddPayment(role, viewerSide, viewerSide)
 }
 
 /** Couple edit any task cost. Family only when the task side is their side. Planner follows PLANNER_CAN_EDIT_TASK_COSTS. Friend never. */
@@ -29,10 +51,6 @@ export function canEditTaskCost(
   if (isCouple(role)) return true
   if (role === 'family') return viewerSide != null && task.side === viewerSide
   return false
-}
-
-export function canLogPayment(role: MemberRole | null | undefined): boolean {
-  return isCouple(role) || role === 'family'
 }
 
 export function canEditGuests(role: MemberRole | null | undefined): boolean {

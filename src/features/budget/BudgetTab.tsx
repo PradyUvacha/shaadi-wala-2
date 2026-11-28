@@ -45,10 +45,10 @@ export function BudgetTab() {
   const navigate = useNavigate()
   const { bundle, mode, saveBudgetItem, deleteBudgetItem, addPayment, refreshWedding } = useWedding()
   const role = bundle?.membership.role
+  const creatorSide = bundle?.membership.side ?? null
   const seeBudget = mode === 'preview' || canSeeBudget(role)
   const editBudget = mode === 'preview' || canEditBudget(role)
-  const logPayment = mode === 'preview' || canLogPayment(role)
-  const creatorSide = bundle?.membership.side ?? null
+  const logPayment = mode === 'preview' || canLogPayment(role, creatorSide)
   const budget = bundle?.budget ?? []
   const tasks = bundle?.tasks ?? []
   const narrow = useNarrow()
@@ -303,8 +303,13 @@ export function BudgetTab() {
         <Field label="Paid by">
           <input style={inputStyle} value={payForm.paidBy} onChange={(event) => setPayForm((current) => ({ ...current, paidBy: event.target.value }))} placeholder="Name" />
         </Field>
-        <Field label="Which family">
-          <select style={selectStyle} value={payForm.paidBySide} onChange={(event) => setPayForm((current) => ({ ...current, paidBySide: event.target.value as PaymentSide }))}>
+        <Field label="Which side">
+          <select
+            style={selectStyle}
+            value={payForm.paidBySide}
+            disabled={role === 'family'}
+            onChange={(event) => setPayForm((current) => ({ ...current, paidBySide: event.target.value as PaymentSide }))}
+          >
             {role === 'family' && creatorSide ? (
               <option value={creatorSide}>{creatorSide === 'bride' ? "Bride's side" : "Groom's side"}</option>
             ) : (
@@ -334,7 +339,7 @@ export function BudgetTab() {
           <input style={inputStyle} inputMode="numeric" value={estimateText} onChange={(event) => setEstimateText(event.target.value)} />
         </Field>
         {editItem && <p style={{ color: COLORS.muted, fontSize: TYPE.small }}>Actual follows logged payments and done tasks.</p>}
-        <Field label="Which family pays">
+        <Field label="Which side pays">
           <select
             style={selectStyle}
             value={form.paidBySide}
