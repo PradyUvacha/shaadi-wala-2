@@ -21,6 +21,7 @@ import {
   splitsForSave,
   settlementSummary,
   splitChipLabel,
+  CATEGORY_PAYER_CHOICES,
   splitTotal,
   templateToDrafts,
   unlockedAchievementIds,
@@ -72,6 +73,8 @@ describe('budget splits', () => {
     expect(splitChipLabel({ name: "Bride's Family Fund", pct: 40, side: 'bride' })).toBe("Bride's Family Fund 40% · Bride's side")
     expect(splitChipLabel({ name: 'Groom Family', pct: 60, side: 'groom' })).toBe("Groom Family 60% · Groom's side")
     expect(splitChipLabel({ name: 'Uncle', pct: 40, side: 'groom' })).toBe("Uncle 40% · Groom's side")
+    expect(CATEGORY_PAYER_CHOICES).toEqual(['bride', 'groom', 'both'])
+    expect(CATEGORY_PAYER_CHOICES).not.toContain('custom')
     for (const line of [summary('bride'), summary('groom'), summary('both')]) {
       expect(line).not.toMatch(/family/i)
     }

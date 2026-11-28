@@ -6,14 +6,13 @@ import { DUPLICATE_CATEGORY_MESSAGE, categoryNameKey, duplicateCategoryName } fr
 import { canEditBudget, canLogPayment, canSeeBudget } from '../../lib/access.ts'
 import { DELETED_ITEM_MESSAGE, saveErrorPresentation, toErrorMessage } from '../../lib/errors.ts'
 import { money } from '../../lib/format.ts'
-import { budgetHeadline, canAddSplit, defaultPayerForSide, familySettlement, MAX_BUDGET_AMOUNT, otherCurrencyTotals, payerLabel, settlementSummary, splitChipLabel, SPLIT_REQUIRED, splitsForPayer, splitsForSave } from '../../lib/planning.ts'
+import { budgetHeadline, CATEGORY_PAYER_CHOICES, defaultPayerForSide, familySettlement, MAX_BUDGET_AMOUNT, otherCurrencyTotals, payerLabel, settlementSummary, splitChipLabel, SPLIT_REQUIRED, splitsForPayer, splitsForSave } from '../../lib/planning.ts'
 import { formatInrGrouped, formatInrShort, percentOf, remainingLabel, rollupWedding, roundHalfUpRupees, splitShareLabel, toPaise, wholeRupeeProblem, type CategoryCard } from '../../lib/rollup.ts'
 import { useWedding } from '../../state/wedding-context.ts'
 import { COLORS, RADIUS, SIZE, TYPE } from '../../styles/tokens.ts'
 import { cardStyle, inputStyle, primaryButton, sectionLabel, selectStyle } from '../../styles/ui.ts'
 import { headerPadding } from '../../styles/safeArea.ts'
 import type { BudgetDraft, BudgetItem, Payer, PartPaymentDraft, PaymentSide, Task } from '../../types.ts'
-import { PAYERS } from '../../types.ts'
 
 const emptyForm = (side: 'bride' | 'groom' | null): BudgetDraft => {
   const paidBySide = defaultPayerForSide(side)
@@ -64,9 +63,6 @@ export function BudgetTab() {
   const [inlineId, setInlineId] = useState<string | null>(null)
   const [inlineText, setInlineText] = useState('')
   const [form, setForm] = useState<BudgetDraft>(() => emptyForm(creatorSide))
-  const [splitSide, setSplitSide] = useState<'bride' | 'groom'>(creatorSide === 'groom' ? 'groom' : 'bride')
-  const [splitName, setSplitName] = useState('')
-  const [splitPct, setSplitPct] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const moneyText = (rupees: bigint) => (narrow ? formatInrShort(rupees) : formatInrGrouped(rupees))
@@ -173,17 +169,6 @@ export function BudgetTab() {
     } catch (caught) {
       setError(toErrorMessage(caught))
     }
-  }
-  const addSplit = () => {
-    const pct = Number(splitPct)
-    if (!splitName.trim() || !canAddSplit(form.splits, pct)) return
-    setForm((current) => ({
-      ...current,
-      paidBySide: 'custom',
-      splits: [...current.splits, { name: splitName.trim(), pct, side: splitSide }],
-    }))
-    setSplitName('')
-    setSplitPct('')
   }
   const recordPayment = async () => {
     const problem = wholeRupeeProblem(payText)
@@ -345,25 +330,16 @@ export function BudgetTab() {
             value={form.paidBySide}
             onChange={(event) => {
               const payer = event.target.value as Payer
-              setForm((current) => ({ ...current, paidBySide: payer, splits: payer === 'custom' ? current.splits : splitsForPayer(payer) }))
+              if (payer === 'custom') return
+              setForm((current) => ({ ...current, paidBySide: payer, splits: splitsForPayer(payer) }))
             }}
           >
-            {PAYERS.map((payer) => <option key={payer} value={payer}>{payerLabel(payer)}</option>)}
+            {form.paidBySide === 'custom' ? <option value="custom" disabled>Custom split</option> : null}
+            {CATEGORY_PAYER_CHOICES.map((payer) => <option key={payer} value={payer}>{payerLabel(payer)}</option>)}
           </select>
         </Field>
         <div style={{ background: COLORS.parchment, borderRadius: 12, padding: 12, marginBottom: 14 }}>
           <div style={{ ...sectionLabel, marginTop: 0 }}>Split payment</div>
-          {form.paidBySide === 'custom' && (
-            <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-              <input style={{ ...inputStyle, flex: 2 }} value={splitName} onChange={(event) => setSplitName(event.target.value)} placeholder="Name" />
-              <select style={{ ...selectStyle, flex: 1 }} aria-label="Split side" value={splitSide} onChange={(event) => setSplitSide(event.target.value === 'groom' ? 'groom' : 'bride')}>
-                <option value="bride">Bride's side</option>
-                <option value="groom">Groom's side</option>
-              </select>
-              <input style={{ ...inputStyle, flex: 1 }} inputMode="numeric" value={splitPct} onChange={(event) => setSplitPct(event.target.value)} placeholder="%" />
-              <button type="button" onClick={addSplit} style={{ ...primaryButton(COLORS.crimson), width: 'auto', minWidth: SIZE.tap }}>+</button>
-            </div>
-          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {form.splits.map((split, index) => (
               <div key={`${split.name}-${index}`} style={{ background: COLORS.goldTint, borderRadius: 999, padding: '8px 12px', fontSize: TYPE.small, color: COLORS.ink }}>

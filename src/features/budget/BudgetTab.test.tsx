@@ -124,4 +124,69 @@ describe('duplicate category', () => {
     await act(async () => root.unmount())
     container.remove()
   })
+
+  it('does not offer a custom split, and still shows a saved custom split', async () => {
+    ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root: Root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <WeddingContext.Provider value={weddingValue([])}>
+            <BudgetTab />
+          </WeddingContext.Provider>
+        </MemoryRouter>,
+      )
+    })
+    const add = container.querySelector('button[aria-label="Add"]')
+    if (!(add instanceof HTMLButtonElement)) throw new Error('missing add')
+    await act(async () => {
+      add.click()
+    })
+    const options = [...document.body.querySelectorAll('option')].map((option) => option.textContent?.trim())
+    expect(options).toEqual(["Bride's side", "Groom's side", 'Both sides'])
+    expect(document.body.textContent).toContain("Bride's side 100%")
+    expect(document.body.textContent).not.toContain('Custom')
+    await act(async () => root.unmount())
+    container.remove()
+
+    const saved = bundle.budget
+    bundle.budget = [{
+      ...venue,
+      paidBySide: 'custom',
+      splits: [
+        { id: 'uncle', name: 'Uncle', pct: 40, side: 'groom' },
+        { id: 'bride', name: "Bride's side", pct: 60, side: 'bride' },
+      ],
+    }]
+    const again = document.createElement('div')
+    document.body.append(again)
+    const second: Root = createRoot(again)
+    try {
+      await act(async () => {
+        second.render(
+          <MemoryRouter>
+            <WeddingContext.Provider value={weddingValue([])}>
+              <BudgetTab />
+            </WeddingContext.Provider>
+          </MemoryRouter>,
+        )
+      })
+      const rename = [...again.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Rename')
+      if (!(rename instanceof HTMLButtonElement)) throw new Error('missing rename')
+      await act(async () => {
+        rename.click()
+      })
+      expect(document.body.textContent).toContain("Uncle 40% · Groom's side")
+      expect(document.body.textContent).toContain("Bride's side 60%")
+      const custom = [...document.body.querySelectorAll('option')].find((option) => option.textContent?.trim() === 'Custom split')
+      expect(custom).toBeTruthy()
+      expect((custom as HTMLOptionElement).disabled).toBe(true)
+    } finally {
+      bundle.budget = saved
+      await act(async () => second.unmount())
+      again.remove()
+    }
+  })
 })

@@ -86,6 +86,9 @@ export function defaultPayerForSide(side: 'bride' | 'groom' | null | undefined):
 
 export const SPLIT_REQUIRED = 'Add at least one side split.'
 
+/** Choices offered when creating or editing a category. Custom stays in the type for rows already saved. */
+export const CATEGORY_PAYER_CHOICES = ['bride', 'groom', 'both'] as const satisfies readonly Payer[]
+
 /** Bride, groom, and both always store their preset rows. Custom must name at least one side. */
 export function splitsForSave(draft: { paidBySide: Payer; splits: SplitDraft[] }): SplitDraft[] {
   if (draft.paidBySide !== 'custom') return splitsForPayer(draft.paidBySide)
