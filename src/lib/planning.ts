@@ -131,13 +131,19 @@ export function sideLabel(side: 'bride' | 'groom'): string {
   return side === 'bride' ? "Bride's side" : "Groom's side"
 }
 
-const LEGACY_PRESET_NAMES = new Set(["bride's family", "groom's family"])
+/** Old preset labels, only when they sit on the matching side. The other side keeps the typed name. */
+const LEGACY_PRESET_FOR_SIDE: Record<'bride' | 'groom', string> = {
+  bride: "bride's family",
+  groom: "groom's family",
+}
 
 /** The category sheet chip. Preset rows name the side and its share. A typed name is kept. */
 export function splitChipLabel(split: { name: string; pct: number; side: string }): string {
   const side = split.side === 'bride' || split.side === 'groom' ? sideLabel(split.side) : ''
   const name = split.name.trim()
-  const preset = !name || name === side || LEGACY_PRESET_NAMES.has(name.toLowerCase())
+  const legacyForThisSide =
+    (split.side === 'bride' || split.side === 'groom') && name.toLowerCase() === LEGACY_PRESET_FOR_SIDE[split.side]
+  const preset = !name || name === side || legacyForThisSide
   if (side && preset) return `${side} ${split.pct}%`
   if (side) return `${name} ${split.pct}% · ${side}`
   return `${name} ${split.pct}%`
