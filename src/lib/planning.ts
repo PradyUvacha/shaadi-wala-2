@@ -97,12 +97,12 @@ export function splitsForSave(draft: { paidBySide: Payer; splits: SplitDraft[] }
 }
 
 export function splitsForPayer(payer: Payer, custom: SplitDraft[] = []): SplitDraft[] {
-  if (payer === 'bride') return [{ name: "Bride's Family", pct: 100, side: 'bride' }]
-  if (payer === 'groom') return [{ name: "Groom's Family", pct: 100, side: 'groom' }]
+  if (payer === 'bride') return [{ name: "Bride's side", pct: 100, side: 'bride' }]
+  if (payer === 'groom') return [{ name: "Groom's side", pct: 100, side: 'groom' }]
   if (payer === 'both') {
     return [
-      { name: "Bride's Family", pct: 50, side: 'bride' },
-      { name: "Groom's Family", pct: 50, side: 'groom' },
+      { name: "Bride's side", pct: 50, side: 'bride' },
+      { name: "Groom's side", pct: 50, side: 'groom' },
     ]
   }
   return custom
@@ -126,6 +126,18 @@ export function canAddSplit(splits: { pct: number }[], pct: number): boolean {
 
 export function sideLabel(side: 'bride' | 'groom'): string {
   return side === 'bride' ? "Bride's side" : "Groom's side"
+}
+
+const LEGACY_PRESET_NAMES = new Set(["bride's family", "groom's family"])
+
+/** The category sheet chip. Preset rows name the side and its share. A typed name is kept. */
+export function splitChipLabel(split: { name: string; pct: number; side: string }): string {
+  const side = split.side === 'bride' || split.side === 'groom' ? sideLabel(split.side) : ''
+  const name = split.name.trim()
+  const preset = !name || name === side || LEGACY_PRESET_NAMES.has(name.toLowerCase())
+  if (side && preset) return `${side} ${split.pct}%`
+  if (side) return `${name} ${split.pct}% · ${side}`
+  return `${name} ${split.pct}%`
 }
 
 export function missingTemplateTasks(

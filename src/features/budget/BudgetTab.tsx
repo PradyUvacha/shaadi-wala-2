@@ -6,7 +6,7 @@ import { DUPLICATE_CATEGORY_MESSAGE, categoryNameKey, duplicateCategoryName } fr
 import { canEditBudget, canLogPayment, canSeeBudget } from '../../lib/access.ts'
 import { DELETED_ITEM_MESSAGE, saveErrorPresentation, toErrorMessage } from '../../lib/errors.ts'
 import { money } from '../../lib/format.ts'
-import { budgetHeadline, canAddSplit, defaultPayerForSide, familySettlement, MAX_BUDGET_AMOUNT, otherCurrencyTotals, payerLabel, settlementSummary, sideLabel, SPLIT_REQUIRED, splitsForPayer, splitsForSave } from '../../lib/planning.ts'
+import { budgetHeadline, canAddSplit, defaultPayerForSide, familySettlement, MAX_BUDGET_AMOUNT, otherCurrencyTotals, payerLabel, settlementSummary, splitChipLabel, SPLIT_REQUIRED, splitsForPayer, splitsForSave } from '../../lib/planning.ts'
 import { formatInrGrouped, formatInrShort, percentOf, remainingLabel, rollupWedding, roundHalfUpRupees, splitShareLabel, toPaise, wholeRupeeProblem, type CategoryCard } from '../../lib/rollup.ts'
 import { useWedding } from '../../state/wedding-context.ts'
 import { COLORS, RADIUS, SIZE, TYPE } from '../../styles/tokens.ts'
@@ -367,7 +367,7 @@ export function BudgetTab() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {form.splits.map((split, index) => (
               <div key={`${split.name}-${index}`} style={{ background: COLORS.goldTint, borderRadius: 999, padding: '8px 12px', fontSize: TYPE.small, color: COLORS.ink }}>
-                {split.name} {split.pct}%{split.side === 'bride' || split.side === 'groom' ? ` · ${sideLabel(split.side)}` : ''}
+                {splitChipLabel(split)}
               </div>
             ))}
           </div>

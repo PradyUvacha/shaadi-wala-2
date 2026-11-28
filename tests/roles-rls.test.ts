@@ -1309,7 +1309,7 @@ describe('approved role permissions', () => {
           where user_id = '${otherSide}' and wedding_id = public.weddings.id
         );
       insert into public.guests (wedding_id, name, side, email, phone)
-      select id, 'Secret Guest', 'bride', 'secret@example.com', '999' from public.weddings where couple_names = 'Role Fixture';
+      select id, 'Secret Guest', 'bride', 'secret@example.com', 'phone-999-secret' from public.weddings where couple_names = 'Role Fixture';
     `)
     const topic = psql(`select 'wedding:' || id::text || ':guests' from public.weddings where couple_names = 'Role Fixture';`).trim()
     const readPing = (userId: string) => asUser(userId, `
@@ -1339,7 +1339,7 @@ describe('approved role permissions', () => {
       expect(row.startsWith('{}|')).toBe(true)
       expect(row).not.toContain('Secret Guest')
       expect(row).not.toContain('secret@example.com')
-      expect(row).not.toContain('999')
+      expect(row).not.toContain('phone-999-secret')
     }
     expect(asUser(outsider, `
       select set_config('realtime.topic', '${topic}', false);

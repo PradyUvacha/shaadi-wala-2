@@ -22,7 +22,7 @@ describe('wedding bundle', () => {
     expect(restored.budget).toHaveLength(DEMO_BUDGET.length)
     expect(restored.guests).toHaveLength(DEMO_GUESTS.length)
     expect(restored.milestones).toHaveLength(DEMO_MILESTONES.length)
-    expect(restored.budget[0]?.splits[0]?.name).toBe("Bride's Family")
+    expect(restored.budget[0]?.splits[0]?.name).toBe("Bride's side")
     expect(restored.budget[0]?.partPayments).toHaveLength(2)
   })
 
