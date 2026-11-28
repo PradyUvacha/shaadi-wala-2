@@ -20,6 +20,8 @@ import {
   splitsForPayer,
   splitsForSave,
   settlementSummary,
+  splitChipLabel,
+  CATEGORY_PAYER_CHOICES,
   splitTotal,
   templateToDrafts,
   unlockedAchievementIds,
@@ -61,8 +63,27 @@ describe('hindu checklist', () => {
 })
 
 describe('budget splits', () => {
-  it('assigns a family when one side is paying', () => {
-    expect(splitsForPayer('bride')).toEqual([{ name: "Bride's Family", pct: 100, side: 'bride' }])
+  it('names each preset by side and shows that option’s share', () => {
+    const summary = (payer: 'bride' | 'groom' | 'both') => splitsForPayer(payer).map(splitChipLabel).join(' · ')
+    expect(summary('bride')).toBe("Bride's side 100%")
+    expect(summary('groom')).toBe("Groom's side 100%")
+    expect(summary('both')).toBe("Bride's side 50% · Groom's side 50%")
+    expect(splitChipLabel({ name: "Bride's Family", pct: 100, side: 'bride' })).toBe("Bride's side 100%")
+    expect(splitChipLabel({ name: "Groom's Family", pct: 100, side: 'groom' })).toBe("Groom's side 100%")
+    expect(splitChipLabel({ name: "Bride's Family", pct: 40, side: 'groom' })).toBe("Bride's Family 40% · Groom's side")
+    expect(splitChipLabel({ name: "Groom's Family", pct: 60, side: 'bride' })).toBe("Groom's Family 60% · Bride's side")
+    expect(splitChipLabel({ name: "Bride's Family Fund", pct: 40, side: 'bride' })).toBe("Bride's Family Fund 40% · Bride's side")
+    expect(splitChipLabel({ name: 'Groom Family', pct: 60, side: 'groom' })).toBe("Groom Family 60% · Groom's side")
+    expect(splitChipLabel({ name: 'Uncle', pct: 40, side: 'groom' })).toBe("Uncle 40% · Groom's side")
+    expect(CATEGORY_PAYER_CHOICES).toEqual(['bride', 'groom', 'both'])
+    expect(CATEGORY_PAYER_CHOICES).not.toContain('custom')
+    for (const line of [summary('bride'), summary('groom'), summary('both')]) {
+      expect(line).not.toMatch(/family/i)
+    }
+  })
+
+  it('assigns a side when one side is paying', () => {
+    expect(splitsForPayer('bride')).toEqual([{ name: "Bride's side", pct: 100, side: 'bride' }])
     expect(splitsForPayer('both').map((split) => split.pct)).toEqual([50, 50])
     expect(splitTotal(splitsForPayer('both'))).toBe(100)
   })
@@ -71,7 +92,7 @@ describe('budget splits', () => {
     expect(defaultPayerForSide('bride')).toBe('bride')
     expect(defaultPayerForSide('groom')).toBe('groom')
     expect(defaultPayerForSide(null)).toBe('both')
-    expect(splitsForSave({ paidBySide: 'bride', splits: [] })).toEqual([{ name: "Bride's Family", pct: 100, side: 'bride' }])
+    expect(splitsForSave({ paidBySide: 'bride', splits: [] })).toEqual([{ name: "Bride's side", pct: 100, side: 'bride' }])
     expect(splitsForSave({ paidBySide: 'both', splits: [] }).map((split) => split.pct)).toEqual([50, 50])
     expect(() => splitsForSave({ paidBySide: 'custom', splits: [] })).toThrow(SPLIT_REQUIRED)
     expect(() => splitsForSave({ paidBySide: 'custom', splits: [{ name: 'Uncle', pct: 40, side: '' }] })).toThrow(SPLIT_REQUIRED)
