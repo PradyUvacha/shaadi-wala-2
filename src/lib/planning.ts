@@ -128,11 +128,13 @@ export function sideLabel(side: 'bride' | 'groom'): string {
   return side === 'bride' ? "Bride's side" : "Groom's side"
 }
 
-/** The category sheet chip. Preset rows name the side and its share, without repeating "Family". */
+const LEGACY_PRESET_NAMES = new Set(["bride's family", "groom's family"])
+
+/** The category sheet chip. Preset rows name the side and its share. A typed name is kept. */
 export function splitChipLabel(split: { name: string; pct: number; side: string }): string {
   const side = split.side === 'bride' || split.side === 'groom' ? sideLabel(split.side) : ''
   const name = split.name.trim()
-  const preset = !name || (side !== '' && (name === side || /family/i.test(name)))
+  const preset = !name || name === side || LEGACY_PRESET_NAMES.has(name.toLowerCase())
   if (side && preset) return `${side} ${split.pct}%`
   if (side) return `${name} ${split.pct}% · ${side}`
   return `${name} ${split.pct}%`

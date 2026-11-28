@@ -69,6 +69,8 @@ describe('budget splits', () => {
     expect(summary('both')).toBe("Bride's side 50% · Groom's side 50%")
     expect(splitChipLabel({ name: "Bride's Family", pct: 100, side: 'bride' })).toBe("Bride's side 100%")
     expect(splitChipLabel({ name: "Groom's Family", pct: 100, side: 'groom' })).toBe("Groom's side 100%")
+    expect(splitChipLabel({ name: "Bride's Family Fund", pct: 40, side: 'bride' })).toBe("Bride's Family Fund 40% · Bride's side")
+    expect(splitChipLabel({ name: 'Groom Family', pct: 60, side: 'groom' })).toBe("Groom Family 60% · Groom's side")
     expect(splitChipLabel({ name: 'Uncle', pct: 40, side: 'groom' })).toBe("Uncle 40% · Groom's side")
     for (const line of [summary('bride'), summary('groom'), summary('both')]) {
       expect(line).not.toMatch(/family/i)
