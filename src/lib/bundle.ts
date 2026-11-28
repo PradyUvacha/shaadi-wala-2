@@ -97,8 +97,8 @@ export function createWeddingBundle(input: {
         notes: '',
         paidBySide: 'both',
         splits: [
-          { name: "Bride's Family", pct: 50, side: 'bride' },
-          { name: "Groom's Family", pct: 50, side: 'groom' },
+          { name: "Bride's side", pct: 50, side: 'bride' },
+          { name: "Groom's side", pct: 50, side: 'groom' },
         ],
       })
     }

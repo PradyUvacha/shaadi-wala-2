@@ -81,8 +81,8 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     notes: 'Grand Palace Hotel',
     paidBySide: 'custom',
     splits: [
-      { name: "Bride's Family", pct: 60, side: 'bride' },
-      { name: "Groom's Family", pct: 40, side: 'groom' },
+      { name: "Bride's side", pct: 60, side: 'bride' },
+      { name: "Groom's side", pct: 40, side: 'groom' },
     ],
     partPayments: [
       { amount: 150000, paidBy: 'Mr. Sharma', paidBySide: 'bride', date: '2026-01-15', notes: 'Booking advance' },
@@ -98,8 +98,8 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     notes: '700 covers, veg + non-veg',
     paidBySide: 'both',
     splits: [
-      { name: "Bride's Family", pct: 50, side: 'bride' },
-      { name: "Groom's Family", pct: 50, side: 'groom' },
+      { name: "Bride's side", pct: 50, side: 'bride' },
+      { name: "Groom's side", pct: 50, side: 'groom' },
     ],
     partPayments: [
       { amount: 100000, paidBy: 'Priya', paidBySide: 'bride', date: '2026-02-10', notes: 'Advance' },
@@ -113,7 +113,7 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     paid: true,
     notes: 'Floral + lighting + stage',
     paidBySide: 'groom',
-    splits: [{ name: "Groom's Family", pct: 100, side: 'groom' }],
+    splits: [{ name: "Groom's side", pct: 100, side: 'groom' }],
     partPayments: [],
   },
   {
@@ -125,8 +125,8 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     notes: 'Lehenga + Sherwani',
     paidBySide: 'both',
     splits: [
-      { name: "Bride's Family", pct: 50, side: 'bride' },
-      { name: "Groom's Family", pct: 50, side: 'groom' },
+      { name: "Bride's side", pct: 50, side: 'bride' },
+      { name: "Groom's side", pct: 50, side: 'groom' },
     ],
     partPayments: [],
   },
@@ -139,8 +139,8 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     notes: '500 cards printed',
     paidBySide: 'both',
     splits: [
-      { name: "Bride's Family", pct: 50, side: 'bride' },
-      { name: "Groom's Family", pct: 50, side: 'groom' },
+      { name: "Bride's side", pct: 50, side: 'bride' },
+      { name: "Groom's side", pct: 50, side: 'groom' },
     ],
     partPayments: [],
   },
@@ -153,8 +153,8 @@ export const DEMO_BUDGET: BudgetDraft[] = [
     notes: 'Pandit, transportation, misc',
     paidBySide: 'both',
     splits: [
-      { name: "Bride's Family", pct: 50, side: 'bride' },
-      { name: "Groom's Family", pct: 50, side: 'groom' },
+      { name: "Bride's side", pct: 50, side: 'bride' },
+      { name: "Groom's side", pct: 50, side: 'groom' },
     ],
     partPayments: [],
   },
