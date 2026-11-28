@@ -30,7 +30,7 @@ describe('database payloads', () => {
     })
   })
 
-  it('records which family pays', () => {
+  it('records which side pays', () => {
     expect(budgetInsert('wedding-1', {
       category: 'Venue',
       currency: 'INR',
