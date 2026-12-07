@@ -204,6 +204,7 @@ export function BudgetTab() {
   }
 
   const cards = rolled.uncategorised ? [...rolled.categories, rolled.uncategorised] : rolled.categories
+  const actualFromTasks = rolled.categories.some((card) => card.auto) || Boolean(rolled.uncategorised?.auto)
 
   return (
     <div>
@@ -214,7 +215,7 @@ export function BudgetTab() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, margin: '16px' }}>
         <Tile label="Budget" value={moneyText(rolled.budgetRupees)} tint={COLORS.roseTint} labelColor={COLORS.crimson} icon="budget" />
-        <Tile label="Actual" value={moneyText(rolled.actualRupees)} tint={COLORS.goldTint} labelColor={COLORS.goldText} icon="actual" hint={rolled.categories.some((card) => card.auto) || rolled.uncategorised ? 'auto-calc' : undefined} />
+        <Tile label="Actual" value={moneyText(rolled.actualRupees)} tint={COLORS.goldTint} labelColor={COLORS.goldText} icon="actual" hint={actualFromTasks ? 'auto-calc' : undefined} />
         <Tile label="Remaining" value={remaining.over ? remaining.text : moneyText(rolled.remainingRupees)} tint={remaining.over ? COLORS.dangerTint : COLORS.greenTint} labelColor={remaining.over ? COLORS.danger : COLORS.greenText} icon="remaining" />
       </div>
       {rolled.committedRupees > 0n && (

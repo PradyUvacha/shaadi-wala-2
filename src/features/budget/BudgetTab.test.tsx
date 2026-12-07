@@ -251,4 +251,64 @@ describe('duplicate category', () => {
       container.remove()
     }
   })
+
+  it('does not mark Actual as auto-calc for a pending uncategorised cost', async () => {
+    ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    const savedBudget = bundle.budget
+    const savedTasks = bundle.tasks
+    const loose = (status: Task['status']): Task => ({
+      id: 'tip',
+      title: 'Tip',
+      description: '',
+      category: 'Other',
+      priority: 'Low',
+      ceremony: 'Wedding',
+      status,
+      dueDate: '',
+      templateTitle: null,
+      sortOrder: 1,
+      functionId: null,
+      position: 1,
+      assignedTo: null,
+      side: null,
+      updatedAt: '',
+      actualCost: 500,
+      budgetCategoryId: null,
+      costUpdatedAt: '',
+    })
+    bundle.budget = [{ ...venue, estimated: 1000 }]
+    bundle.tasks = [loose('Pending')]
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root: Root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <WeddingContext.Provider value={weddingValue([])}>
+              <BudgetTab />
+            </WeddingContext.Provider>
+          </MemoryRouter>,
+        )
+      })
+      expect(container.textContent).toContain('Uncategorised')
+      expect(container.textContent).not.toContain('auto-calc')
+      bundle.tasks = [loose('Completed')]
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <WeddingContext.Provider value={weddingValue([])}>
+              <BudgetTab />
+            </WeddingContext.Provider>
+          </MemoryRouter>,
+        )
+      })
+      expect(container.textContent).toContain('auto-calc')
+    } finally {
+      bundle.budget = savedBudget
+      bundle.tasks = savedTasks
+      await act(async () => root.unmount())
+      container.remove()
+    }
+  })
 })
