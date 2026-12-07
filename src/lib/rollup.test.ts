@@ -150,10 +150,21 @@ describe('task rollup', () => {
 
   it('rounds 26.67% half-up to 27 and keeps 100 from turning red', () => {
     expect(percentOf(40000n, 150000n)).toEqual({ label: '27%', over: false, fill: 27 })
-    expect(percentOf(150000n, 150000n).over).toBe(false)
+    expect(percentOf(150000n, 150000n)).toEqual({ label: '100%', over: false, fill: 100 })
     expect(percentOf(0n, 0n).label).toBe('0%')
     expect(percentOf(10n, 0n)).toEqual({ label: 'Over budget', over: true, fill: 100 })
     expect(percentOf(200n, 100n)).toMatchObject({ label: '200%', over: true, fill: 100 })
+  })
+
+  it('marks 100.26% over without labelling it 100%', () => {
+    const budget = 19231n
+    const actual = budget + 50n
+    const over = percentOf(actual, budget)
+    expect(over.over).toBe(true)
+    expect(over.fill).toBe(100)
+    expect(over.label).toBe('>100%')
+    expect(over.label).not.toBe('100%')
+    expect(percentOf(budget, budget)).toEqual({ label: '100%', over: false, fill: 100 })
   })
 
   it('gives the odd rupee to the bride and words a negative remainder as over by', () => {

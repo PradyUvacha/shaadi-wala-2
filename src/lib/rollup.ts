@@ -161,9 +161,11 @@ export function percentOf(actualRupees: bigint, budgetRupees: bigint): { label: 
   if (budgetRupees === 0n && actualRupees === 0n) return { label: '0%', over: false, fill: 0 }
   if (budgetRupees <= 0n && actualRupees > 0n) return { label: 'Over budget', over: true, fill: 100 }
   if (budgetRupees <= 0n) return { label: '0%', over: false, fill: 0 }
-  const pct = (actualRupees * 100n + budgetRupees / 2n) / budgetRupees
-  const over = pct > 100n
-  return { label: `${pct}%`, over, fill: over ? 100 : Number(pct) }
+  const over = actualRupees > budgetRupees
+  const rounded = (actualRupees * 100n + budgetRupees / 2n) / budgetRupees
+  if (over && rounded <= 100n) return { label: '>100%', over: true, fill: 100 }
+  const fill = rounded > 100n ? 100 : Number(rounded)
+  return { label: `${rounded}%`, over, fill: over ? 100 : fill }
 }
 
 export function remainingLabel(remainingRupees: bigint): { text: string; over: boolean } {
