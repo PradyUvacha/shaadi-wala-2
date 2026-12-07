@@ -260,4 +260,67 @@ describe('ritual editor conflicts', () => {
     expect(view.container.textContent).toContain('Only the couple or planner can edit shared tasks.')
     await view.unmount()
   })
+
+  it('shows an optional cost and budget category, and hides the rupee chip from a friend', async () => {
+    const priced = {
+      ...bundle,
+      tasks: [{ ...ritual, actualCost: 2500, budgetCategoryId: null }],
+      budget: [{
+        id: 'hall',
+        category: 'Venue',
+        currency: 'INR' as const,
+        estimated: 100000,
+        actual: 0,
+        paid: false,
+        notes: '',
+        paidBySide: 'both' as const,
+        splits: [],
+        partPayments: [],
+      }],
+    }
+    const view = await renderTab(weddingValue({ bundle: priced }))
+    expect(view.container.textContent).toContain('₹2,500')
+    await act(async () => {
+      clickButton(view.container, 'Actions for Book the hall')
+    })
+    await act(async () => {
+      clickButton(view.container, 'Edit task')
+    })
+    expect(document.body.textContent).toContain('Actual cost (₹)')
+    expect(document.body.textContent).toContain('Budget category')
+    const cost = document.body.querySelector('input[placeholder="—"]')
+    expect(cost).toBeInstanceOf(HTMLInputElement)
+    expect((cost as HTMLInputElement).disabled).toBe(false)
+    await view.unmount()
+
+    const hidden = await renderTab(weddingValue({
+      bundle: {
+        ...priced,
+        membership: { ...bundle.membership, role: 'friend', side: 'bride' },
+      },
+    }))
+    expect(hidden.container.textContent).not.toContain('₹2,500')
+    expect(hidden.container.textContent).not.toContain('Actual cost')
+    await hidden.unmount()
+
+    const planner = await renderTab(weddingValue({
+      bundle: {
+        ...priced,
+        membership: { ...bundle.membership, role: 'planner', side: null },
+      },
+    }))
+    await act(async () => {
+      clickButton(planner.container, 'Actions for Book the hall')
+    })
+    await act(async () => {
+      clickButton(planner.container, 'Edit task')
+    })
+    const plannerCost = document.body.querySelector('input[placeholder="—"]')
+    const category = document.body.querySelector('select[aria-label="Budget category"]')
+    expect(plannerCost).toBeInstanceOf(HTMLInputElement)
+    expect((plannerCost as HTMLInputElement).disabled).toBe(true)
+    expect(category).toBeInstanceOf(HTMLSelectElement)
+    expect((category as HTMLSelectElement).disabled).toBe(true)
+    await planner.unmount()
+  })
 })

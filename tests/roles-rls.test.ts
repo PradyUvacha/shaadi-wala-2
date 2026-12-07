@@ -259,6 +259,8 @@ beforeAll(() => {
   file(`${root}supabase/migrations/20261102140000_task_ping.sql`)
   file(`${root}supabase/migrations/20261102150000_budget_feed_ping.sql`)
   file(`${root}supabase/migrations/20261102150000_budget_feed_ping.sql`)
+  file(`${root}supabase/migrations/20261207120000_task_cost_budget_ping.sql`)
+  file(`${root}supabase/migrations/20261207120000_task_cost_budget_ping.sql`)
   psql(`
     insert into auth.users (id, email) values
       ('${bride}', 'bride@example.com'),
@@ -466,6 +468,57 @@ describe('approved role permissions', () => {
     expect(asUser(friend, `select count(*) from public.budget_items;`)).toBe('0')
     expect(asUser(friend, `select count(*) from public.part_payments;`)).toBe('0')
     expect(errorOf(friend, `insert into public.budget_items (wedding_id, category, estimated) select id, 'Off Books', 10 from public.weddings;`)).toMatch(/row-level security/i)
+  })
+
+  it('hides task costs from a friend and pings budget and tasks without the amount', () => {
+    file(`${root}supabase/migrations/20261207120000_task_cost_budget_ping.sql`)
+    const options = psql(`select reloptions::text from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'task_cost_rollups';`).trim()
+    expect(options).toContain('security_invoker=true')
+    psql(`
+      insert into public.tasks (wedding_id, title, category, priority, status, side)
+      select id, 'UI3 cost task', 'Venue', 'Low', 'Completed', 'bride'
+      from public.weddings where couple_names = 'Role Fixture';
+      insert into public.task_costs (task_id, wedding_id, actual_cost, budget_category_id)
+      select t.id, t.wedding_id, 424242, b.id
+      from public.tasks t
+      join public.budget_items b on b.wedding_id = t.wedding_id and b.notes = 'hall'
+      where t.title = 'UI3 cost task';
+    `)
+    expect(asUser(friend, `select count(*) from public.task_costs;`)).toBe('0')
+    expect(asUser(friend, `select count(*) from public.task_cost_rollups;`)).toBe('0')
+    expect(asUser(bride, `select case when actual_cost = 424242 then 'yes' else 'no' end from public.task_cost_rollups where budget_category_id = (select id from public.budget_items where notes = 'hall');`)).toBe('yes')
+    expect(asUser(planner, `select case when actual_cost = 424242 then 'yes' else 'no' end from public.task_costs where task_id = (select id from public.tasks where title = 'UI3 cost task');`)).toBe('yes')
+    expect(errorOf(planner, `update public.task_costs set actual_cost = 1 where task_id = (select id from public.tasks where title = 'UI3 cost task');`)).toMatch(/planners cannot edit task costs/)
+    expect(errorOf(friend, `insert into public.task_costs (task_id, wedding_id, actual_cost) select id, wedding_id, 9 from public.tasks where title = 'Friend task';`)).toMatch(/friends cannot edit task costs/)
+    const weddingId = psql(`select id::text from public.weddings where couple_names = 'Role Fixture';`).trim()
+    const budgetPing = psql(`
+      select (payload - 'table' - 'wedding_id')::text
+        || '|' || (select string_agg(item.key, ',' order by item.key) from jsonb_each(payload) as item(key, value))
+        || '|' || (payload->>'table')
+        || '|' || (payload->>'wedding_id')
+      from realtime.messages
+      where event = 'budget_ping'
+      order by id desc
+      limit 1;
+    `).trim()
+    expect(budgetPing).toBe(`{}|table,wedding_id|task_costs|${weddingId}`)
+    const budgetPayload = psql(`select payload::text from realtime.messages where event = 'budget_ping' order by id desc limit 1;`).trim()
+    expect(budgetPayload).not.toContain('424242')
+    expect(budgetPayload).not.toContain('UI3 cost task')
+    const taskPing = psql(`
+      select (payload - 'table' - 'wedding_id')::text
+        || '|' || (payload->>'table')
+        || '|' || (payload->>'wedding_id')
+      from realtime.messages
+      where event = 'task_ping'
+      order by id desc
+      limit 1;
+    `).trim()
+    expect(taskPing).toBe(`{}|tasks|${weddingId}`)
+    expect(psql(`select payload::text from realtime.messages where event = 'task_ping' order by id desc limit 1;`).trim()).not.toContain('424242')
+    const definition = psql(`select pg_get_functiondef('public.ping_task_cost_lists()'::regprocedure);`)
+    expect(definition).not.toMatch(/\b(actual_cost|budget_category_id|amount|title)\b/)
+    psql(`delete from public.tasks where title = 'UI3 cost task';`)
   })
 
   it('planner can view the whole budget, not edit', () => {
