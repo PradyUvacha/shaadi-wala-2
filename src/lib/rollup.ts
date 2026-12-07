@@ -147,23 +147,25 @@ export function splitShareLabel(budgetRupees: bigint, actualRupees: bigint): str
   const actualText = (side: 'bride' | 'groom') => formatInrGrouped(actual[side])
   if (budgetRupees === 0n) {
     if (actual.bride === actual.groom) return `Split 50/50 · Each side: Actual ${actualText('bride')}`
-    return `Split 50/50 · Bride: Actual ${actualText('bride')} · Groom: Actual ${actualText('groom')}`
+    return `Split 50/50 · Bride's side: Actual ${actualText('bride')} · Groom's side: Actual ${actualText('groom')}`
   }
   const budgetText = (side: 'bride' | 'groom') => formatInrGrouped(budget[side])
   const same = budget.bride === budget.groom && actual.bride === actual.groom
   if (same) {
     return `Split 50/50 · Each side: Budget ${budgetText('bride')} · Actual ${actualText('bride')}`
   }
-  return `Split 50/50 · Bride: Budget ${budgetText('bride')} · Actual ${actualText('bride')} · Groom: Budget ${budgetText('groom')} · Actual ${actualText('groom')}`
+  return `Split 50/50 · Bride's side: Budget ${budgetText('bride')} · Actual ${actualText('bride')} · Groom's side: Budget ${budgetText('groom')} · Actual ${actualText('groom')}`
 }
 
 export function percentOf(actualRupees: bigint, budgetRupees: bigint): { label: string; over: boolean; fill: number } {
   if (budgetRupees === 0n && actualRupees === 0n) return { label: '0%', over: false, fill: 0 }
   if (budgetRupees <= 0n && actualRupees > 0n) return { label: 'Over budget', over: true, fill: 100 }
   if (budgetRupees <= 0n) return { label: '0%', over: false, fill: 0 }
-  const pct = (actualRupees * 100n + budgetRupees / 2n) / budgetRupees
-  const over = pct > 100n
-  return { label: `${pct}%`, over, fill: over ? 100 : Number(pct) }
+  const over = actualRupees > budgetRupees
+  const rounded = (actualRupees * 100n + budgetRupees / 2n) / budgetRupees
+  if (over && rounded <= 100n) return { label: '>100%', over: true, fill: 100 }
+  const fill = rounded > 100n ? 100 : Number(rounded)
+  return { label: `${rounded}%`, over, fill: over ? 100 : fill }
 }
 
 export function remainingLabel(remainingRupees: bigint): { text: string; over: boolean } {
@@ -232,7 +234,7 @@ export function rollupWedding(budget: readonly BudgetItem[], tasks: readonly Tas
       name,
       itemIds: [item.id],
       primaryItemId: item.id,
-      auto: linked.length > 0,
+      auto: taskActual > 0n,
       budgetRupees: roundHalfUpRupees(budgetPaise),
       loggedPaise: logged,
       taskActualPaise: taskActual,
@@ -252,7 +254,7 @@ export function rollupWedding(budget: readonly BudgetItem[], tasks: readonly Tas
         name: 'Uncategorised',
         itemIds: [],
         primaryItemId: null,
-        auto: true,
+        auto: sumTaskPaise(loose, true) > 0n,
         budgetRupees: 0n,
         loggedPaise: 0n,
         taskActualPaise: sumTaskPaise(loose, true),

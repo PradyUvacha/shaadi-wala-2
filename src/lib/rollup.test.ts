@@ -110,6 +110,12 @@ describe('task rollup', () => {
     expect(rolled.actualRupees).toBe(40000n)
     expect(rolled.remainingRupees).toBe(110000n)
     expect(card?.rows.map((row) => row.amount)).toEqual([40000, 10000, null])
+    const pendingOnly = rollupWedding(
+      [venue],
+      [task({ id: 'wait-only', status: 'Pending', actualCost: 10000, budgetCategoryId: 'venue', title: 'Lights' })],
+    )
+    expect(pendingOnly.categories[0]?.auto).toBe(false)
+    expect(pendingOnly.categories[0]?.actualPaise).toBe(0n)
   })
 
   it('keeps two categories with the same name as separate cards', () => {
@@ -144,10 +150,21 @@ describe('task rollup', () => {
 
   it('rounds 26.67% half-up to 27 and keeps 100 from turning red', () => {
     expect(percentOf(40000n, 150000n)).toEqual({ label: '27%', over: false, fill: 27 })
-    expect(percentOf(150000n, 150000n).over).toBe(false)
+    expect(percentOf(150000n, 150000n)).toEqual({ label: '100%', over: false, fill: 100 })
     expect(percentOf(0n, 0n).label).toBe('0%')
     expect(percentOf(10n, 0n)).toEqual({ label: 'Over budget', over: true, fill: 100 })
     expect(percentOf(200n, 100n)).toMatchObject({ label: '200%', over: true, fill: 100 })
+  })
+
+  it('marks 100.26% over without labelling it 100%', () => {
+    const budget = 19231n
+    const actual = budget + 50n
+    const over = percentOf(actual, budget)
+    expect(over.over).toBe(true)
+    expect(over.fill).toBe(100)
+    expect(over.label).toBe('>100%')
+    expect(over.label).not.toBe('100%')
+    expect(percentOf(budget, budget)).toEqual({ label: '100%', over: false, fill: 100 })
   })
 
   it('gives the odd rupee to the bride and words a negative remainder as over by', () => {
@@ -159,10 +176,10 @@ describe('task rollup', () => {
 
   it('labels each side of budget and actual, and omits a blank budget', () => {
     expect(splitShareLabel(0n, 10000n)).toBe('Split 50/50 · Each side: Actual ₹5,000')
-    expect(splitShareLabel(0n, 10001n)).toBe('Split 50/50 · Bride: Actual ₹5,001 · Groom: Actual ₹5,000')
+    expect(splitShareLabel(0n, 10001n)).toBe("Split 50/50 · Bride's side: Actual ₹5,001 · Groom's side: Actual ₹5,000")
     expect(splitShareLabel(150000n, 10000n)).toBe('Split 50/50 · Each side: Budget ₹75,000 · Actual ₹5,000')
     expect(splitShareLabel(100001n, 10001n)).toBe(
-      'Split 50/50 · Bride: Budget ₹50,001 · Actual ₹5,001 · Groom: Budget ₹50,000 · Actual ₹5,000',
+      "Split 50/50 · Bride's side: Budget ₹50,001 · Actual ₹5,001 · Groom's side: Budget ₹50,000 · Actual ₹5,000",
     )
     const rolled = rollupWedding(
       [item({ id: 'decor', category: 'Decor', estimated: 0, actual: 0 })],
