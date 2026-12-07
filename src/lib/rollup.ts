@@ -147,14 +147,14 @@ export function splitShareLabel(budgetRupees: bigint, actualRupees: bigint): str
   const actualText = (side: 'bride' | 'groom') => formatInrGrouped(actual[side])
   if (budgetRupees === 0n) {
     if (actual.bride === actual.groom) return `Split 50/50 · Each side: Actual ${actualText('bride')}`
-    return `Split 50/50 · Bride: Actual ${actualText('bride')} · Groom: Actual ${actualText('groom')}`
+    return `Split 50/50 · Bride's side: Actual ${actualText('bride')} · Groom's side: Actual ${actualText('groom')}`
   }
   const budgetText = (side: 'bride' | 'groom') => formatInrGrouped(budget[side])
   const same = budget.bride === budget.groom && actual.bride === actual.groom
   if (same) {
     return `Split 50/50 · Each side: Budget ${budgetText('bride')} · Actual ${actualText('bride')}`
   }
-  return `Split 50/50 · Bride: Budget ${budgetText('bride')} · Actual ${actualText('bride')} · Groom: Budget ${budgetText('groom')} · Actual ${actualText('groom')}`
+  return `Split 50/50 · Bride's side: Budget ${budgetText('bride')} · Actual ${actualText('bride')} · Groom's side: Budget ${budgetText('groom')} · Actual ${actualText('groom')}`
 }
 
 export function percentOf(actualRupees: bigint, budgetRupees: bigint): { label: string; over: boolean; fill: number } {
@@ -232,7 +232,7 @@ export function rollupWedding(budget: readonly BudgetItem[], tasks: readonly Tas
       name,
       itemIds: [item.id],
       primaryItemId: item.id,
-      auto: linked.length > 0,
+      auto: taskActual > 0n,
       budgetRupees: roundHalfUpRupees(budgetPaise),
       loggedPaise: logged,
       taskActualPaise: taskActual,
@@ -252,7 +252,7 @@ export function rollupWedding(budget: readonly BudgetItem[], tasks: readonly Tas
         name: 'Uncategorised',
         itemIds: [],
         primaryItemId: null,
-        auto: true,
+        auto: sumTaskPaise(loose, true) > 0n,
         budgetRupees: 0n,
         loggedPaise: 0n,
         taskActualPaise: sumTaskPaise(loose, true),

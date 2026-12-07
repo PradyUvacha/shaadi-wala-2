@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { DUPLICATE_CATEGORY_MESSAGE } from '../../lib/budgetCategories.ts'
 import { WeddingContext, type WeddingContextValue } from '../../state/wedding-context.ts'
-import type { BudgetItem, WeddingBundle } from '../../types.ts'
+import type { BudgetItem, Task, WeddingBundle } from '../../types.ts'
 import { BudgetTab } from './BudgetTab.tsx'
 
 const venue: BudgetItem = {
@@ -187,6 +187,68 @@ describe('duplicate category', () => {
       bundle.budget = saved
       await act(async () => second.unmount())
       again.remove()
+    }
+  })
+
+  it('marks task-driven actual with Auto, edits the plan inline, and splits by side', async () => {
+    ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    const savedBudget = bundle.budget
+    const savedTasks = bundle.tasks
+    const done: Task = {
+      id: 'done',
+      title: 'Hall',
+      description: '',
+      category: 'Venue',
+      priority: 'High',
+      ceremony: 'Wedding',
+      status: 'Completed',
+      dueDate: '',
+      templateTitle: null,
+      sortOrder: 1,
+      functionId: null,
+      position: 1,
+      assignedTo: null,
+      side: null,
+      updatedAt: '',
+      actualCost: 251,
+      budgetCategoryId: 'venue',
+      costUpdatedAt: '',
+    }
+    bundle.budget = [{ ...venue, estimated: 100 }]
+    bundle.tasks = [done]
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root: Root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <WeddingContext.Provider value={weddingValue([])}>
+              <BudgetTab />
+            </WeddingContext.Provider>
+          </MemoryRouter>,
+        )
+      })
+      expect(container.textContent).toContain('Auto')
+      expect(container.textContent).toContain('251%')
+      expect(container.textContent).toContain("Bride's side: Budget ₹50 · Actual ₹126")
+      expect(container.textContent).toContain("Groom's side: Budget ₹50 · Actual ₹125")
+      expect(container.textContent).not.toContain('Custom split')
+      const bar = [...container.querySelectorAll('div')].find((node) => node.style.width === '100%' && node.style.height === '100%')
+      expect(bar?.style.background).toBe('#B42318')
+      const edit = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Edit')
+      if (!(edit instanceof HTMLButtonElement)) throw new Error('missing edit')
+      await act(async () => {
+        edit.click()
+      })
+      const input = container.querySelector('input')
+      expect(input).toBeInstanceOf(HTMLInputElement)
+      expect((input as HTMLInputElement).value).toBe('100')
+    } finally {
+      bundle.budget = savedBudget
+      bundle.tasks = savedTasks
+      await act(async () => root.unmount())
+      container.remove()
     }
   })
 })
