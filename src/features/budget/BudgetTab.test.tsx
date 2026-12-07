@@ -311,4 +311,70 @@ describe('duplicate category', () => {
       container.remove()
     }
   })
+
+  it('groups contributing tasks under the event, with the rupee on the task', async () => {
+    ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    const savedBudget = bundle.budget
+    const savedTasks = bundle.tasks
+    const row = (id: string, title: string, ceremony: string, amount: number, status: Task['status']): Task => ({
+      id,
+      title,
+      description: '',
+      category: 'Venue',
+      priority: 'High',
+      ceremony,
+      status,
+      dueDate: '',
+      templateTitle: null,
+      sortOrder: 1,
+      functionId: null,
+      position: 1,
+      assignedTo: null,
+      side: null,
+      updatedAt: '',
+      actualCost: amount,
+      budgetCategoryId: 'venue',
+      costUpdatedAt: '',
+    })
+    bundle.budget = [{ ...venue, estimated: 100000 }]
+    bundle.tasks = [
+      row('hall', 'Hall', 'Wedding', 40000, 'Completed'),
+      row('stage', 'Stage', 'Mehendi', 15000, 'Completed'),
+      row('lights', 'Lights', 'Wedding', 10000, 'Pending'),
+    ]
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root: Root = createRoot(container)
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <WeddingContext.Provider value={weddingValue([])}>
+              <BudgetTab />
+            </WeddingContext.Provider>
+          </MemoryRouter>,
+        )
+      })
+      const expand = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Tap to expand')
+      if (!(expand instanceof HTMLButtonElement)) throw new Error('missing expand')
+      await act(async () => {
+        expand.click()
+      })
+      const text = container.textContent ?? ''
+      expect(text).toContain('Mehendi')
+      expect(text).toContain('Wedding')
+      expect(text).toContain('Stage')
+      expect(text).toContain('₹40,000')
+      expect(text).toContain('Planned ₹10,000')
+      expect(text.indexOf('Mehendi')).toBeLessThan(text.indexOf('Stage'))
+      expect(text.indexOf('Wedding')).toBeLessThan(text.indexOf('Hall'))
+      expect(text.indexOf('Hall')).toBeLessThan(text.indexOf('Lights'))
+      expect(text).not.toContain('Wedding > Hall')
+    } finally {
+      bundle.budget = savedBudget
+      bundle.tasks = savedTasks
+      await act(async () => root.unmount())
+      container.remove()
+    }
+  })
 })

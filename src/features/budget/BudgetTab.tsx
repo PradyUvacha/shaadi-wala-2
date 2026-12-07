@@ -7,7 +7,7 @@ import { canEditBudget, canLogPayment, canSeeBudget } from '../../lib/access.ts'
 import { DELETED_ITEM_MESSAGE, saveErrorPresentation, toErrorMessage } from '../../lib/errors.ts'
 import { money } from '../../lib/format.ts'
 import { budgetHeadline, CATEGORY_PAYER_CHOICES, defaultPayerForSide, familySettlement, MAX_BUDGET_AMOUNT, otherCurrencyTotals, payerLabel, settlementSummary, splitChipLabel, SPLIT_REQUIRED, splitsForPayer, splitsForSave } from '../../lib/planning.ts'
-import { formatInrGrouped, formatInrShort, percentOf, remainingLabel, rollupWedding, roundHalfUpRupees, splitShareLabel, toPaise, wholeRupeeProblem, type CategoryCard } from '../../lib/rollup.ts'
+import { formatInrGrouped, formatInrShort, groupBreakdown, percentOf, remainingLabel, rollupWedding, roundHalfUpRupees, splitShareLabel, toPaise, wholeRupeeProblem, type CategoryCard } from '../../lib/rollup.ts'
 import { useWedding } from '../../state/wedding-context.ts'
 import { COLORS, RADIUS, SIZE, TYPE } from '../../styles/tokens.ts'
 import { cardStyle, inputStyle, primaryButton, sectionLabel, selectStyle } from '../../styles/ui.ts'
@@ -489,13 +489,18 @@ function CategoryCardView({
             <span style={{ color: COLORS.ink }}>Logged payments</span>
             <strong style={{ color: COLORS.goldText }}>{formatInrGrouped(roundHalfUpRupees(card.loggedPaise))}</strong>
           </div>
-          {card.rows.map((row) => (
-            <button key={row.taskId} type="button" onClick={() => onOpen(row.taskId)} style={{ width: '100%', minHeight: SIZE.tap, display: 'flex', justifyContent: 'space-between', gap: 8, border: 'none', background: 'transparent', padding: '4px 0', cursor: 'pointer', textAlign: 'left' }}>
-              <span style={{ color: COLORS.ink, fontSize: TYPE.small, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
-              <span style={{ color: COLORS.goldText, fontSize: TYPE.small, fontWeight: 600, flex: '0 0 auto' }}>
-                {row.amount == null ? '—' : row.planned ? `Planned ${formatInrGrouped(roundHalfUpRupees(toPaise(row.amount)))}` : formatInrGrouped(roundHalfUpRupees(toPaise(row.amount)))}
-              </span>
-            </button>
+          {groupBreakdown(card.rows).map((group) => (
+            <div key={group.event}>
+              <div style={{ ...sectionLabel, marginTop: 8 }}>{group.event}</div>
+              {group.rows.map((row) => (
+                <button key={row.taskId} type="button" onClick={() => onOpen(row.taskId)} style={{ width: '100%', minHeight: SIZE.tap, display: 'flex', justifyContent: 'space-between', gap: 8, border: 'none', background: 'transparent', padding: '4px 0', cursor: 'pointer', textAlign: 'left' }}>
+                  <span style={{ color: COLORS.ink, fontSize: TYPE.small, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</span>
+                  <span style={{ color: COLORS.goldText, fontSize: TYPE.small, fontWeight: 600, flex: '0 0 auto' }}>
+                    {row.amount == null ? '—' : row.planned ? `Planned ${formatInrGrouped(roundHalfUpRupees(toPaise(row.amount)))}` : formatInrGrouped(roundHalfUpRupees(toPaise(row.amount)))}
+                  </span>
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       )}

@@ -179,6 +179,16 @@ export function chipRupees(cost: number | null): bigint | null {
   return rupees >= 1n ? rupees : null
 }
 
+function compareBreakdown(left: BreakdownRow, right: BreakdownRow): number {
+  if (left.amount == null && right.amount == null) return left.title.localeCompare(right.title)
+  if (left.amount == null) return 1
+  if (right.amount == null) return -1
+  const diff = toPaise(right.amount) - toPaise(left.amount)
+  if (diff > 0n) return 1
+  if (diff < 0n) return -1
+  return left.title.localeCompare(right.title)
+}
+
 function taskRows(tasks: readonly Task[]): BreakdownRow[] {
   return tasks
     .map((task) => ({
@@ -190,15 +200,26 @@ function taskRows(tasks: readonly Task[]): BreakdownRow[] {
       status: task.status,
       planned: isCommitted(task),
     }))
-    .sort((left, right) => {
-      if (left.amount == null && right.amount == null) return left.label.localeCompare(right.label)
-      if (left.amount == null) return 1
-      if (right.amount == null) return -1
-      const diff = toPaise(right.amount) - toPaise(left.amount)
-      if (diff > 0n) return 1
-      if (diff < 0n) return -1
-      return left.label.localeCompare(right.label)
-    })
+    .sort(compareBreakdown)
+}
+
+export type BreakdownGroup = {
+  event: string
+  rows: BreakdownRow[]
+}
+
+/** Event, then its tasks. Within an event the larger amount comes first. */
+export function groupBreakdown(rows: readonly BreakdownRow[]): BreakdownGroup[] {
+  const byEvent = new Map<string, BreakdownRow[]>()
+  for (const row of rows) {
+    const event = row.event.trim() || 'Event'
+    const list = byEvent.get(event) ?? []
+    list.push(row)
+    byEvent.set(event, list)
+  }
+  return [...byEvent.entries()]
+    .sort((left, right) => left[0].localeCompare(right[0]))
+    .map(([event, grouped]) => ({ event, rows: [...grouped].sort(compareBreakdown) }))
 }
 
 function sumTaskPaise(tasks: readonly Task[], wantActual: boolean): bigint {

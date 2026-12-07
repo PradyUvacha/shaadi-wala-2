@@ -6,6 +6,7 @@ import {
   chipRupees,
   displaySplit,
   formatInrGrouped,
+  groupBreakdown,
   splitShareLabel,
   loggedPaise,
   percentOf,
@@ -116,6 +117,22 @@ describe('task rollup', () => {
     )
     expect(pendingOnly.categories[0]?.auto).toBe(false)
     expect(pendingOnly.categories[0]?.actualPaise).toBe(0n)
+    const grouped = rollupWedding(
+      [venue],
+      [
+        task({ id: 'hall', status: 'Completed', actualCost: 40000, budgetCategoryId: 'venue', ceremony: 'Wedding', title: 'Hall' }),
+        task({ id: 'lights', status: 'Pending', actualCost: 10000, budgetCategoryId: 'venue', ceremony: 'Wedding', title: 'Lights' }),
+        task({ id: 'stage', status: 'Completed', actualCost: 15000, budgetCategoryId: 'venue', ceremony: 'Mehendi', title: 'Stage' }),
+      ],
+    )
+    expect(groupBreakdown(grouped.categories[0]?.rows ?? []).map((group) => ({
+      event: group.event,
+      titles: group.rows.map((row) => row.title),
+      amounts: group.rows.map((row) => row.amount),
+    }))).toEqual([
+      { event: 'Mehendi', titles: ['Stage'], amounts: [15000] },
+      { event: 'Wedding', titles: ['Hall', 'Lights'], amounts: [40000, 10000] },
+    ])
   })
 
   it('keeps two categories with the same name as separate cards', () => {
