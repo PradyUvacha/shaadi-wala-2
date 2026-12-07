@@ -24,8 +24,8 @@ describe('app.config.json', () => {
   })
 
   it('follows SW_<version>_<key features>_<date> and keeps versionCode an integer', () => {
-    expect(appConfig.versionName).toBe('SW_0.4.7_b69_2026-11-28')
-    expect(appConfig.versionCode).toBe(18)
+    expect(appConfig.versionName).toBe('SW_0.5.0_ui3_2026-12-07')
+    expect(appConfig.versionCode).toBe(19)
     const provider = readFileSync(new URL('../src/state/WeddingProvider.tsx', import.meta.url), 'utf8')
     expect(provider).not.toContain('subscribeWeddingGuests')
     expect(isValidVersionName(appConfig.versionName)).toBe(true)
